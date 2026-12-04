@@ -1,0 +1,156 @@
+package app
+
+import (
+	"bufio"
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+)
+
+type Scope string
+
+const (
+	ScopeGlobal  Scope = "global"
+	ScopeProject Scope = "project"
+)
+
+// ConfigRoot returns XDG_CONFIG_HOME when set and non-empty, otherwise ~/.config.
+func ConfigRoot(getenv func(string) string, userHomeDir func() (string, error)) (string, error) {
+	if xdg := getenv("XDG_CONFIG_HOME"); xdg != "" {
+		return xdg, nil
+	}
+	home, err := userHomeDir()
+	if err != nil || home == "" {
+		return "", fmt.Errorf("无法确定用户主目录: %w", err)
+	}
+	return filepath.Join(home, ".config"), nil
+}
+
+// GitRoot detects the top-level directory of the current Git repository.
+// Returns an empty string when dir is not inside a Git work tree.
+func GitRoot(dir string) string {
+	cmd := exec.Command("git", "rev-parse", "--show-toplevel")
+	if dir != "" {
+		cmd.Dir = dir
+	}
+	out, err := cmd.Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimRight(string(out), "\r\n")
+}
+
+// LibraryPath returns the TSV file path for the given scope.
+// On POSIX, project paths match fish-cmds: <configRoot>/project-commands<gitRoot>/commands.tsv.
+// On Windows, drive letters like C:/work/app are normalized to C/work/app to avoid invalid ':'.
+func LibraryPath(configRoot string, scope Scope, gitRoot string) string {
+	base := filepath.Join(configRoot, "project-commands")
+	if scope == ScopeGlobal {
+		return filepath.Join(base, "global.tsv")
+	}
+	rel := NormalizeProjectRoot(gitRoot)
+	parts := []string{base}
+	if rel != "" {
+		parts = append(parts, strings.Split(rel, "/")...)
+	}
+	parts = append(parts, "commands.tsv")
+	return filepath.Join(parts...)
+}
+
+// NormalizeProjectRoot turns an absolute POSIX or Windows repository root
+// into a slash-separated relative path safe for nesting under the library root.
+func NormalizeProjectRoot(root string) string {
+	normalized := strings.ReplaceAll(root, "\\", "/")
+	normalized = strings.TrimRight(normalized, "/")
+
+	// Windows drive-letter path: C:/Users/alice/app -> C/Users/alice/app
+	if len(normalized) >= 2 && isASCIIAlpha(normalized[0]) && normalized[1] == ':' {
+		drive := strings.ToUpper(normalized[:1])
+		rest := strings.TrimLeft(normalized[2:], "/")
+		if rest == "" {
+			return drive
+		}
+		return drive + "/" + rest
+	}
+
+	// POSIX absolute path (/work/app) or UNC path (//server/share/app)
+	return strings.TrimLeft(normalized, "/")
+}
+
+func isASCIIAlpha(b byte) bool {
+	return (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z')
+}
+
+// ReadValidRows reads a TSV library file and returns rows that contain a non-empty name,
+// a literal tab separator, and a command with at least one non-whitespace character.
+// If the file does not exist, it returns (nil, nil).
+func ReadValidRows(path string) ([]string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	defer f.Close()
+
+	return ParseValidRows(f)
+}
+
+// ParseValidRows extracts valid TSV rows from r, tolerating CRLF line endings
+// and arbitrarily long command lines.
+func ParseValidRows(r io.Reader) ([]string, error) {
+	reader := bufio.NewReader(r)
+	var rows []string
+
+	for {
+		line, err := reader.ReadString('\n')
+		if err != nil && !errors.Is(err, io.EOF) {
+			return nil, err
+		}
+		line = strings.TrimRight(line, "\r\n")
+		if isValidRow(line) {
+			rows = append(rows, line)
+		}
+		if errors.Is(err, io.EOF) {
+			break
+		}
+	}
+	return rows, nil
+}
+
+func isValidRow(line string) bool {
+	tab := strings.IndexByte(line, '\t')
+	if tab <= 0 {
+		return false
+	}
+	return strings.TrimSpace(line[tab+1:]) != ""
+}
+
+// ExtractCommand splits a valid TSV row on the first tab and returns the command verbatim.
+func ExtractCommand(row string) (string, bool) {
+	row = strings.TrimRight(row, "\r\n")
+	_, cmd, ok := strings.Cut(row, "\t")
+	if !ok || strings.TrimSpace(cmd) == "" {
+		return "", false
+	}
+	return cmd, true
+}
+
+// FormatRows joins valid rows for piping to fzf.
+func FormatRows(rows []string) []byte {
+	if len(rows) == 0 {
+		return nil
+	}
+	var buf bytes.Buffer
+	for _, row := range rows {
+		buf.WriteString(row)
+		buf.WriteByte('\n')
+	}
+	return buf.Bytes()
+}
