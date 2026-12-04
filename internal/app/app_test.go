@@ -292,6 +292,47 @@ func TestInvalidRowsFilteredAndCommandPreserved(t *testing.T) {
 	if len(h.traces()[0].Rows) != 1 {
 		t.Fatalf("expected 1 filtered row, got %d", len(h.traces()[0].Rows))
 	}
+	headerArg := ""
+	for _, arg := range h.traces()[0].Args {
+		if strings.HasPrefix(arg, "--header=") {
+			headerArg = arg
+			break
+		}
+	}
+	if !strings.Contains(headerArg, "已忽略 3 行无效格式") || !strings.Contains(headerArg, "第 1, 2, 3 行") {
+		t.Fatalf("expected invalid format warning in header, got %q", headerArg)
+	}
+}
+
+func TestValidLibraryHasNoInvalidWarningInHeader(t *testing.T) {
+	h := newTestHarness(t)
+	h.writeLibrary(ScopeGlobal, "\n磁盘\tdf -h\n   \n")
+
+	code, stdout, stderr := h.run(nil, "", nil)
+	if code != 0 || stdout != "df -h\n" {
+		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
+	}
+	for _, arg := range h.traces()[0].Args {
+		if strings.HasPrefix(arg, "--header=") && strings.Contains(arg, "已忽略") {
+			t.Fatalf("unexpected invalid warning in header: %q", arg)
+		}
+	}
+}
+
+func TestMultiSpaceSeparatedRowWorksEndToEnd(t *testing.T) {
+	h := newTestHarness(t)
+	h.writeLibrary(ScopeGlobal, "Update rivet    cd ~/rivet-install && sudo python3 update.py\n")
+
+	code, stdout, stderr := h.run(nil, "", nil)
+	want := "cd ~/rivet-install && sudo python3 update.py\n"
+	if code != 0 || stdout != want {
+		t.Fatalf("code=%d stdout=%q stderr=%q, want %q", code, stdout, stderr, want)
+	}
+	for _, arg := range h.traces()[0].Args {
+		if strings.HasPrefix(arg, "--header=") && strings.Contains(arg, "已忽略") {
+			t.Fatalf("unexpected invalid warning in header: %q", arg)
+		}
+	}
 }
 
 func TestCancelDoesNotOutputOrCreateFiles(t *testing.T) {

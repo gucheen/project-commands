@@ -109,6 +109,70 @@ func TestParseValidRowsAndExtractCommand(t *testing.T) {
 	}
 }
 
+func TestParseLibraryTracksInvalidLinesAndIgnoresBlankLines(t *testing.T) {
+	input := strings.Join([]string{
+		"",
+		"missing separator",
+		"   \t  ",
+		"有效\techo ok",
+		"Update rivet    cd ~/rivet-install && sudo python3 update.py",
+		"\tno name",
+		"  leading spaces only",
+		"blank\t   ",
+		"trailing spaces only    ",
+		"",
+	}, "\n")
+
+	res, err := ParseLibrary(strings.NewReader(input))
+	if err != nil {
+		t.Fatalf("ParseLibrary error: %v", err)
+	}
+	wantRows := []string{
+		"有效\techo ok",
+		"Update rivet    cd ~/rivet-install && sudo python3 update.py",
+	}
+	if !reflect.DeepEqual(res.Rows, wantRows) {
+		t.Fatalf("rows = %#v, want %#v", res.Rows, wantRows)
+	}
+	wantInvalid := []int{2, 6, 7, 8, 9}
+	if !reflect.DeepEqual(res.InvalidLines, wantInvalid) {
+		t.Fatalf("invalidLines = %#v, want %#v", res.InvalidLines, wantInvalid)
+	}
+
+	cmd, ok := ExtractCommand(res.Rows[1])
+	wantCmd := "cd ~/rivet-install && sudo python3 update.py"
+	if !ok || cmd != wantCmd {
+		t.Fatalf("ExtractCommand(multi-space) = (%q, %v), want (%q, true)", cmd, ok, wantCmd)
+	}
+
+	// Tab takes priority over multiple spaces in name or command.
+	cmd, ok = ExtractCommand("name  with  spaces\techo  a  b")
+	if !ok || cmd != "echo  a  b" {
+		t.Fatalf("ExtractCommand(tab priority) = (%q, %v)", cmd, ok)
+	}
+
+	// Multiple spaces inside command are preserved after the first 2+ space run.
+	cmd, ok = ExtractCommand("spaced  echo  a   b")
+	if !ok || cmd != "echo  a   b" {
+		t.Fatalf("ExtractCommand(internal spaces) = (%q, %v)", cmd, ok)
+	}
+}
+
+func TestFormatInvalidWarning(t *testing.T) {
+	if got := formatInvalidWarning(nil); got != "" {
+		t.Fatalf("nil: got %q, want empty", got)
+	}
+	if got := formatInvalidWarning([]int{1}); !strings.Contains(got, "1 行") || !strings.Contains(got, "第 1 行") {
+		t.Fatalf("single: got %q", got)
+	}
+	if got := formatInvalidWarning([]int{2, 5, 6}); !strings.Contains(got, "3 行") || !strings.Contains(got, "第 2, 5, 6 行") {
+		t.Fatalf("three: got %q", got)
+	}
+	if got := formatInvalidWarning([]int{1, 2, 3, 4}); !strings.Contains(got, "4 行") || !strings.Contains(got, "第 1, 2, 3 等行") {
+		t.Fatalf("more than three: got %q", got)
+	}
+}
+
 func TestParseEditorCommand(t *testing.T) {
 	cases := []struct {
 		editor string

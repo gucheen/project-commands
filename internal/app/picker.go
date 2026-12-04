@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os/exec"
+	"strconv"
 	"strings"
 )
 
@@ -28,13 +29,20 @@ func runPicker(configRoot string, initialScope Scope, gitRoot string, stdout, st
 			editHint = "pc --project --edit"
 		}
 
-		rows, err := ReadValidRows(file)
+		lib, err := ReadLibrary(file)
 		if err != nil {
 			fmt.Fprintf(stderr, "pc: 无法读取命令库：%s\n", file)
 			return 1
 		}
 
 		header := "Enter 填入命令行 · Esc 取消 · " + editHint + " 编辑"
+		if inProject {
+			header = "Ctrl-G 切换项目/全局 · " + header
+		}
+		if warn := formatInvalidWarning(lib.InvalidLines); warn != "" {
+			header += "\n" + warn
+		}
+
 		args := []string{
 			"--no-multi",
 			"--height=~40%",
@@ -42,17 +50,15 @@ func runPicker(configRoot string, initialScope Scope, gitRoot string, stdout, st
 			"--layout=reverse",
 			"--info=inline",
 			"--prompt=" + label + " > ",
+			"--header=" + header,
 		}
 		if inProject {
-			header = "Ctrl-G 切换项目/全局 · " + header
-			args = append(args, "--header="+header, "--expect=ctrl-g")
-		} else {
-			args = append(args, "--header="+header)
+			args = append(args, "--expect=ctrl-g")
 		}
 
 		var out bytes.Buffer
 		cmd := exec.Command(fzfPath, args...)
-		cmd.Stdin = bytes.NewReader(FormatRows(rows))
+		cmd.Stdin = bytes.NewReader(FormatRows(lib.Rows))
 		cmd.Stdout = &out
 		cmd.Stderr = stderr
 
@@ -106,6 +112,28 @@ func runPicker(configRoot string, initialScope Scope, gitRoot string, stdout, st
 		fmt.Fprintln(stdout, command)
 		return 0
 	}
+}
+
+func formatInvalidWarning(invalidLines []int) string {
+	if len(invalidLines) == 0 {
+		return ""
+	}
+	const maxShown = 3
+	shown := invalidLines
+	more := false
+	if len(shown) > maxShown {
+		shown = shown[:maxShown]
+		more = true
+	}
+	nums := make([]string, len(shown))
+	for i, n := range shown {
+		nums[i] = strconv.Itoa(n)
+	}
+	lineDesc := "第 " + strings.Join(nums, ", ") + " 行"
+	if more {
+		lineDesc = "第 " + strings.Join(nums, ", ") + " 等行"
+	}
+	return fmt.Sprintf("⚠ 已忽略 %d 行无效格式（%s，需用 Tab 或至少两个空格分隔名称与命令）", len(invalidLines), lineDesc)
 }
 
 func splitOutputLines(s string) []string {

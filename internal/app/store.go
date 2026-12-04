@@ -86,60 +86,119 @@ func isASCIIAlpha(b byte) bool {
 	return (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z')
 }
 
-// ReadValidRows reads a TSV library file and returns rows that contain a non-empty name,
-// a literal tab separator, and a command with at least one non-whitespace character.
-// If the file does not exist, it returns (nil, nil).
-func ReadValidRows(path string) ([]string, error) {
+// ParseResult holds the valid TSV rows and 1-based line numbers of non-empty invalid lines.
+type ParseResult struct {
+	Rows         []string
+	InvalidLines []int
+}
+
+// ReadLibrary reads a TSV library file and returns valid rows along with the 1-based
+// line numbers of non-empty rows that could not be parsed.
+// If the file does not exist, it returns an empty ParseResult and nil error.
+func ReadLibrary(path string) (ParseResult, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return nil, nil
+			return ParseResult{}, nil
 		}
-		return nil, err
+		return ParseResult{}, err
 	}
 	defer f.Close()
 
-	return ParseValidRows(f)
+	return ParseLibrary(f)
 }
 
-// ParseValidRows extracts valid TSV rows from r, tolerating CRLF line endings
-// and arbitrarily long command lines.
-func ParseValidRows(r io.Reader) ([]string, error) {
+// ParseLibrary extracts valid TSV rows from r, tolerating CRLF line endings
+// and arbitrarily long command lines, while recording 1-based line numbers
+// of non-empty lines that do not match `<name>\t<command>`.
+func ParseLibrary(r io.Reader) (ParseResult, error) {
 	reader := bufio.NewReader(r)
-	var rows []string
+	var result ParseResult
+	lineNo := 0
 
 	for {
 		line, err := reader.ReadString('\n')
 		if err != nil && !errors.Is(err, io.EOF) {
-			return nil, err
+			return ParseResult{}, err
 		}
+		if line == "" && errors.Is(err, io.EOF) {
+			break
+		}
+		lineNo++
 		line = strings.TrimRight(line, "\r\n")
-		if isValidRow(line) {
-			rows = append(rows, line)
+		if strings.TrimSpace(line) != "" {
+			if isValidRow(line) {
+				result.Rows = append(result.Rows, line)
+			} else {
+				result.InvalidLines = append(result.InvalidLines, lineNo)
+			}
 		}
 		if errors.Is(err, io.EOF) {
 			break
 		}
 	}
-	return rows, nil
+	return result, nil
+}
+
+// ReadValidRows reads a TSV library file and returns rows that contain a non-empty name,
+// a literal tab separator, and a command with at least one non-whitespace character.
+// If the file does not exist, it returns (nil, nil).
+func ReadValidRows(path string) ([]string, error) {
+	res, err := ReadLibrary(path)
+	if err != nil {
+		return nil, err
+	}
+	return res.Rows, nil
+}
+
+// ParseValidRows extracts valid TSV rows from r, tolerating CRLF line endings
+// and arbitrarily long command lines.
+func ParseValidRows(r io.Reader) ([]string, error) {
+	res, err := ParseLibrary(r)
+	if err != nil {
+		return nil, err
+	}
+	return res.Rows, nil
+}
+
+func splitRow(line string) (string, string, bool) {
+	line = strings.TrimRight(line, "\r\n")
+	if tab := strings.IndexByte(line, '\t'); tab >= 0 {
+		if tab == 0 {
+			return "", "", false
+		}
+		cmd := line[tab+1:]
+		if strings.TrimSpace(cmd) == "" {
+			return "", "", false
+		}
+		return line[:tab], cmd, true
+	}
+
+	idx := strings.Index(line, "  ")
+	if idx <= 0 || strings.TrimSpace(line[:idx]) == "" {
+		return "", "", false
+	}
+	end := idx + 2
+	for end < len(line) && line[end] == ' ' {
+		end++
+	}
+	cmd := line[end:]
+	if strings.TrimSpace(cmd) == "" {
+		return "", "", false
+	}
+	return line[:idx], cmd, true
 }
 
 func isValidRow(line string) bool {
-	tab := strings.IndexByte(line, '\t')
-	if tab <= 0 {
-		return false
-	}
-	return strings.TrimSpace(line[tab+1:]) != ""
+	_, _, ok := splitRow(line)
+	return ok
 }
 
-// ExtractCommand splits a valid TSV row on the first tab and returns the command verbatim.
+// ExtractCommand splits a valid row on the first tab (or first run of 2+ spaces
+// when no tab is present) and returns the command verbatim.
 func ExtractCommand(row string) (string, bool) {
-	row = strings.TrimRight(row, "\r\n")
-	_, cmd, ok := strings.Cut(row, "\t")
-	if !ok || strings.TrimSpace(cmd) == "" {
-		return "", false
-	}
-	return cmd, true
+	_, cmd, ok := splitRow(row)
+	return cmd, ok
 }
 
 // FormatRows joins valid rows for piping to fzf.

@@ -118,7 +118,7 @@ Editing uses `$EDITOR` (supports arguments and quoted paths with spaces, such as
 
 ## Storage Format & Paths
 
-One entry per line, with the name and command separated by a single **Tab**: `<name><Tab><command>`. Additional tabs within the command itself are preserved as-is; lines missing a tab, with an empty name, or with a whitespace-only command are ignored. Windows `CRLF` line endings are handled automatically.
+One entry per line, with the name and command separated by a **Tab** (`<name><Tab><command>`), or by **2 or more consecutive spaces** when no Tab is present (e.g. when edited with `expandtab` enabled). When a Tab is present, it always takes priority and any additional tabs or spaces within the command are preserved as-is; blank lines are ignored, and non-empty lines with invalid format are skipped with a warning in the picker header. Windows `CRLF` line endings are handled automatically.
 
 The config root directory defaults to `XDG_CONFIG_HOME`, falling back to `~/.config` across all platforms if unset or empty:
 
