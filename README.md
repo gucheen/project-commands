@@ -13,9 +13,42 @@ Supports **Fish**, **Bash**, **PowerShell 7**, and **Zsh** as a single binary wi
 - `git`
 - `fzf` (macOS: `brew install fzf`; Debian/Ubuntu: `apt install fzf` or bundled with `bash-modern-server`; Windows: `winget install junegunn.fzf` or `scoop install fzf`)
 
-## Build & Install
+## Install
 
-Build and install from source into your `PATH` (requires Go 1.22+):
+### Homebrew (macOS / Linux)
+
+```sh
+brew install gucheen/tap/pc
+```
+
+### Scoop (Windows)
+
+```powershell
+scoop bucket add gucheen https://github.com/gucheen/scoop-bucket
+scoop install pc
+```
+
+### Quick Install Script (macOS / Linux)
+
+Downloads the latest prebuilt binary from GitHub Releases, verifies its SHA256 checksum, and installs `pc` to `~/.local/bin` (override with `PC_INSTALL_DIR` or pin a version with `PC_VERSION`):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/gucheen/project-commands/main/scripts/install.sh | sh
+```
+
+### Prebuilt Binaries (macOS / Linux / Windows)
+
+Download the archive for your platform from [GitHub Releases](https://github.com/gucheen/project-commands/releases), extract `pc` (`pc.exe` on Windows), and place it somewhere in your `PATH`.
+
+### Go Install
+
+Requires Go 1.22+:
+
+```sh
+go install github.com/gucheen/project-commands/cmd/pc@latest
+```
+
+### Build from Source
 
 ```sh
 go install ./cmd/pc
@@ -26,8 +59,6 @@ Or use the included script to cross-compile binaries for all 6 target platforms 
 ```sh
 ./scripts/build.sh v0.1.0
 ```
-
-Rename the binary for your platform to `pc` (`pc.exe` on Windows) and place it somewhere in your `PATH`.
 
 ## Shell Integration
 
