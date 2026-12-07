@@ -2,7 +2,7 @@
 
 A cross-platform, cross-shell personal library for project-specific and global commands. Uses `fzf` for fuzzy search and inserts the selected command directly into your command line so you can review or edit it before pressing Enter.
 
-Supports **Fish**, **Bash**, **PowerShell 7**, and **Zsh** as a single binary with zero runtime dependencies. Fully compatible with the `~/.config/project-commands/` storage format and directory layout of `fish-cmds`.
+Supports **Fish**, **Bash**, **PowerShell 7**, and **Zsh** as a single binary with zero runtime dependencies.
 
 - Opens the project command library by default inside a Git repository (including subdirectories), and the global command library outside of one.
 - Press `Ctrl-G` inside a Git repository to toggle between the project and global libraries; each new invocation resets to the default.
@@ -125,12 +125,13 @@ The config root directory defaults to `XDG_CONFIG_HOME`, falling back to `~/.con
 | Library | Path |
 | --- | --- |
 | Global | `<config-root>/project-commands/global.tsv` |
-| Project (macOS / Linux) | `<config-root>/project-commands/<abs-git-root>/commands.tsv` |
-| Project (Windows) | `<config-root>\project-commands\<drive>\<path>\commands.tsv` |
+| Project | `<config-root>/project-commands/projects/<repo-name>-<hash>.tsv` |
+
+`<hash>` is the first 8 hex characters of the SHA-256 digest of the normalized absolute Git root path, so repositories with the same directory name in different locations never collide without mirroring deep directory trees.
 
 Examples:
-- POSIX repo `/work/my-app` -> `~/.config/project-commands/work/my-app/commands.tsv` (fully compatible with `fish-cmds`)
-- Windows repo `C:/Users/alice/my-app` -> `~/.config/project-commands/C/Users/alice/my-app/commands.tsv`
+- POSIX repo `/work/my-app` -> `~/.config/project-commands/projects/my-app-<hash>.tsv`
+- Windows repo `C:/Users/alice/my-app` -> `~/.config/project-commands/projects/my-app-<hash>.tsv`
 
 ## Development & Verification
 

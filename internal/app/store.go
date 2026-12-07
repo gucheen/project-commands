@@ -3,6 +3,8 @@ package app
 import (
 	"bufio"
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -46,20 +48,43 @@ func GitRoot(dir string) string {
 }
 
 // LibraryPath returns the TSV file path for the given scope.
-// On POSIX, project paths match fish-cmds: <configRoot>/project-commands<gitRoot>/commands.tsv.
-// On Windows, drive letters like C:/work/app are normalized to C/work/app to avoid invalid ':'.
+// Project libraries are stored flat under <configRoot>/project-commands/projects/<name>-<hash>.tsv,
+// where <hash> is the first 8 hex chars of SHA-256 over the normalized absolute repository root.
 func LibraryPath(configRoot string, scope Scope, gitRoot string) string {
 	base := filepath.Join(configRoot, "project-commands")
 	if scope == ScopeGlobal {
 		return filepath.Join(base, "global.tsv")
 	}
-	rel := NormalizeProjectRoot(gitRoot)
-	parts := []string{base}
-	if rel != "" {
-		parts = append(parts, strings.Split(rel, "/")...)
+	return filepath.Join(base, "projects", projectFileName(gitRoot))
+}
+
+func projectFileName(gitRoot string) string {
+	norm := NormalizeProjectRoot(gitRoot)
+	sum := sha256.Sum256([]byte(norm))
+	shortHash := hex.EncodeToString(sum[:4])
+
+	name := norm
+	if idx := strings.LastIndexByte(norm, '/'); idx >= 0 {
+		name = norm[idx+1:]
 	}
-	parts = append(parts, "commands.tsv")
-	return filepath.Join(parts...)
+	name = sanitizeProjectName(name)
+	if name == "" {
+		return shortHash + ".tsv"
+	}
+	return name + "-" + shortHash + ".tsv"
+}
+
+func sanitizeProjectName(name string) string {
+	var b strings.Builder
+	b.Grow(len(name))
+	for _, r := range name {
+		if r < 0x20 || strings.ContainsRune(`<>:"/\|?*`, r) {
+			b.WriteByte('_')
+		} else {
+			b.WriteRune(r)
+		}
+	}
+	return strings.Trim(b.String(), " .")
 }
 
 // NormalizeProjectRoot turns an absolute POSIX or Windows repository root

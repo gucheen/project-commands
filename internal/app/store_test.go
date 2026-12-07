@@ -1,6 +1,8 @@
 package app
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -53,8 +55,14 @@ func TestNormalizeProjectRoot(t *testing.T) {
 	}
 }
 
+func shortHash(norm string) string {
+	sum := sha256.Sum256([]byte(norm))
+	return hex.EncodeToString(sum[:4])
+}
+
 func TestLibraryPath(t *testing.T) {
 	configRoot := filepath.Join("/home/alice", ".config")
+	projectsDir := filepath.Join(configRoot, "project-commands", "projects")
 
 	global := LibraryPath(configRoot, ScopeGlobal, "")
 	wantGlobal := filepath.Join(configRoot, "project-commands", "global.tsv")
@@ -63,15 +71,40 @@ func TestLibraryPath(t *testing.T) {
 	}
 
 	posixProj := LibraryPath(configRoot, ScopeProject, "/work/my-app")
-	wantPosix := filepath.Join(configRoot, "project-commands", "work", "my-app", "commands.tsv")
+	wantPosix := filepath.Join(projectsDir, "my-app-"+shortHash("work/my-app")+".tsv")
 	if posixProj != wantPosix {
 		t.Fatalf("posix project = %q, want %q", posixProj, wantPosix)
 	}
 
-	winProj := LibraryPath(configRoot, ScopeProject, "C:/Users/alice/my-app")
-	wantWin := filepath.Join(configRoot, "project-commands", "C", "Users", "alice", "my-app", "commands.tsv")
-	if winProj != wantWin {
-		t.Fatalf("windows project = %q, want %q", winProj, wantWin)
+	// Same repo name in different directories must produce different files.
+	otherProj := LibraryPath(configRoot, ScopeProject, "/other/my-app")
+	if otherProj == posixProj {
+		t.Fatalf("expected different paths for same-named repos, both got %q", posixProj)
+	}
+	if filepath.Dir(otherProj) != projectsDir {
+		t.Fatalf("expected flat dir %q, got %q", projectsDir, filepath.Dir(otherProj))
+	}
+
+	// Windows path variants with different slashes / drive letter case produce the same path.
+	winProj1 := LibraryPath(configRoot, ScopeProject, "C:/Users/alice/my-app")
+	winProj2 := LibraryPath(configRoot, ScopeProject, `c:\Users\alice\my-app\`)
+	wantWin := filepath.Join(projectsDir, "my-app-"+shortHash("C/Users/alice/my-app")+".tsv")
+	if winProj1 != wantWin || winProj2 != wantWin {
+		t.Fatalf("windows projects = (%q, %q), want %q", winProj1, winProj2, wantWin)
+	}
+
+	// Trailing dots / special characters are sanitized.
+	weirdProj := LibraryPath(configRoot, ScopeProject, "/work/foo:bar.")
+	wantWeird := filepath.Join(projectsDir, "foo_bar-"+shortHash("work/foo:bar.")+".tsv")
+	if weirdProj != wantWeird {
+		t.Fatalf("weird project = %q, want %q", weirdProj, wantWeird)
+	}
+
+	// Empty gitRoot falls back to <hash>.tsv.
+	emptyProj := LibraryPath(configRoot, ScopeProject, "")
+	wantEmpty := filepath.Join(projectsDir, shortHash("")+".tsv")
+	if emptyProj != wantEmpty {
+		t.Fatalf("empty project = %q, want %q", emptyProj, wantEmpty)
 	}
 }
 
