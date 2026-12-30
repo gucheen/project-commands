@@ -8,6 +8,38 @@ Supports **Fish**, **Bash**, **PowerShell 7**, and **Zsh** as a single binary wi
 - Press `Ctrl-G` inside a Git repository to toggle between the project and global libraries; each new invocation resets to the default.
 - Empty libraries can be opened and toggled normally; pressing `Esc` cancels without creating unnecessary files.
 
+## Demo
+
+![project-commands demo](assets/demo.svg)
+
+What's shown above:
+1. **Context-aware lookup**: running `pc` (or pressing `Alt-Shift-P`) inside a Git repo opens that project's command library (`项目命令 >`) automatically.
+2. **Fuzzy search & instant toggle**: filter entries with `fzf`, and press `Ctrl-G` at any time to switch between the **project** and **global** (`全局命令 >`) libraries.
+3. **Edit before running**: pressing `Enter` inserts the command directly into your prompt (e.g. `docker compose logs -f --tail=100 api`) instead of executing it immediately, so you can review or append flags (`| grep ERROR`) first.
+
+### Example Libraries
+
+Edit the current project's library with `pc -e` (or `pc -pe`):
+
+```tsv
+dev	pnpm run dev -- --port 3000
+test	go test -race -v ./internal/...
+e2e	pnpm exec playwright test --ui
+migrate	docker compose exec api ./bin/migrate up
+build	./scripts/build.sh v0.2.0
+logs	docker compose logs -f --tail=100 api
+```
+
+Edit your global library with `pc -ge`:
+
+```tsv
+glog	git log --oneline --graph --decorate -n 20
+gclean	git branch --merged | grep -v '\*\|main' | xargs -r git branch -d
+ports	lsof -iTCP -sTCP:LISTEN -n -P
+dps	docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
+kpods	kubectl get pods -A --sort-by=.status.startTime
+```
+
 ## Prerequisites
 
 - `git`

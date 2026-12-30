@@ -149,3 +149,44 @@ not __pc_is_passthrough -g; or exit 23
 		t.Fatalf("fish behavior check failed: %v\n%s", err, string(out))
 	}
 }
+
+func TestZshWidgetAndPassthroughBehavior(t *testing.T) {
+	zshPath, err := exec.LookPath("zsh")
+	if err != nil {
+		t.Skip("zsh not installed")
+	}
+	script, err := InitScript("zsh", InitOptions{NoBind: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	harness := script + `
+command() {
+    if [[ $1 == pc ]]; then
+        shift
+        if [[ ${1:-} == --edit ]]; then
+            printf 'EDIT:%s\n' "$*"
+            return 0
+        fi
+        printf "echo 'hi'\tthere\n"
+        return 0
+    fi
+    builtin command "$@"
+}
+zle() { :; }
+_pc_zsh_is_passthrough --edit || exit 31
+_pc_zsh_is_passthrough -ge || exit 32
+_pc_zsh_is_passthrough init zsh || exit 33
+! _pc_zsh_is_passthrough -g || exit 34
+BUFFER='old'
+CURSOR=3
+_pc_zsh_widget
+[[ ${BUFFER} == $'echo \'hi\'\tthere' ]] || exit 35
+[[ ${CURSOR} -eq ${#BUFFER} ]] || exit 36
+out=$(pc --edit)
+[[ ${out} == 'EDIT:--edit' ]] || exit 37
+`
+	cmd := exec.Command(zshPath, "--no-rcs", "-c", harness)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("zsh behavior check failed: %v\n%s", err, string(out))
+	}
+}

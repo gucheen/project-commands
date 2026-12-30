@@ -22,20 +22,20 @@ pc() {
         return $?
     fi
 
-    local selected status
+    local selected rc
     selected=$(command pc "$@")
-    status=$?
-    if [[ ${status} -ne 0 || -z ${selected} ]]; then
-        return "${status}"
+    rc=$?
+    if [[ ${rc} -ne 0 || -z ${selected} ]]; then
+        return "${rc}"
     fi
     print -z -- "${selected}"
 }
 
 _pc_zsh_widget() {
-    local selected status
+    local selected rc
     selected=$(command pc)
-    status=$?
-    if [[ ${status} -eq 0 && -n ${selected} ]]; then
+    rc=$?
+    if [[ ${rc} -eq 0 && -n ${selected} ]]; then
         BUFFER=${selected}
         CURSOR=${#BUFFER}
     fi
