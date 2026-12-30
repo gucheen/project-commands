@@ -195,13 +195,13 @@ func TestFormatInvalidWarning(t *testing.T) {
 	if got := formatInvalidWarning(nil); got != "" {
 		t.Fatalf("nil: got %q, want empty", got)
 	}
-	if got := formatInvalidWarning([]int{1}); !strings.Contains(got, "1 行") || !strings.Contains(got, "第 1 行") {
+	if got := formatInvalidWarning([]int{1}); !strings.Contains(got, "1 invalid line") || !strings.Contains(got, "line 1") {
 		t.Fatalf("single: got %q", got)
 	}
-	if got := formatInvalidWarning([]int{2, 5, 6}); !strings.Contains(got, "3 行") || !strings.Contains(got, "第 2, 5, 6 行") {
+	if got := formatInvalidWarning([]int{2, 5, 6}); !strings.Contains(got, "3 invalid lines") || !strings.Contains(got, "lines 2, 5, 6") {
 		t.Fatalf("three: got %q", got)
 	}
-	if got := formatInvalidWarning([]int{1, 2, 3, 4}); !strings.Contains(got, "4 行") || !strings.Contains(got, "第 1, 2, 3 等行") {
+	if got := formatInvalidWarning([]int{1, 2, 3, 4}); !strings.Contains(got, "4 invalid lines") || !strings.Contains(got, "lines 1, 2, 3, ...") {
 		t.Fatalf("more than three: got %q", got)
 	}
 }

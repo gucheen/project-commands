@@ -25,7 +25,7 @@ func InitScript(name string, opts InitOptions) (string, error) {
 	case "zsh":
 		file = "templates/pc.zsh"
 	default:
-		return "", fmt.Errorf("不支持的 Shell：%s（可选：fish、bash、pwsh、zsh）", name)
+		return "", fmt.Errorf("unsupported shell: %s (expected: fish, bash, pwsh, zsh)", name)
 	}
 
 	raw, err := templatesFS.ReadFile(file)

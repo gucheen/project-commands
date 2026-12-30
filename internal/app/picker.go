@@ -13,7 +13,7 @@ import (
 func runPicker(configRoot string, initialScope Scope, gitRoot string, stdout, stderr io.Writer) int {
 	fzfPath, err := exec.LookPath("fzf")
 	if err != nil {
-		fmt.Fprintln(stderr, "pc: 需要安装 fzf 才能选择命令。")
+		fmt.Fprintln(stderr, "pc: fzf is required to pick commands.")
 		return 1
 	}
 
@@ -22,22 +22,22 @@ func runPicker(configRoot string, initialScope Scope, gitRoot string, stdout, st
 
 	for {
 		file := LibraryPath(configRoot, scope, gitRoot)
-		label := "全局命令"
+		label := "Global"
 		editHint := "pc --global --edit"
 		if scope == ScopeProject {
-			label = "项目命令"
+			label = "Project"
 			editHint = "pc --project --edit"
 		}
 
 		lib, err := ReadLibrary(file)
 		if err != nil {
-			fmt.Fprintf(stderr, "pc: 无法读取命令库：%s\n", file)
+			fmt.Fprintf(stderr, "pc: failed to read library: %s\n", file)
 			return 1
 		}
 
-		header := "Enter 填入命令行 · Esc 取消 · " + editHint + " 编辑"
+		header := "Enter: insert · Esc: cancel · " + editHint
 		if inProject {
-			header = "Ctrl-G 切换项目/全局 · " + header
+			header = "Ctrl-G: switch · " + header
 		}
 		if warn := formatInvalidWarning(lib.InvalidLines); warn != "" {
 			header += "\n" + warn
@@ -69,7 +69,7 @@ func runPicker(configRoot string, initialScope Scope, gitRoot string, stdout, st
 			if errors.As(runErr, &exitErr) {
 				pickerStatus = exitErr.ExitCode()
 			} else {
-				fmt.Fprintf(stderr, "pc: 运行 fzf 失败：%v\n", runErr)
+				fmt.Fprintf(stderr, "pc: failed to run fzf: %v\n", runErr)
 				return 1
 			}
 		}
@@ -129,11 +129,15 @@ func formatInvalidWarning(invalidLines []int) string {
 	for i, n := range shown {
 		nums[i] = strconv.Itoa(n)
 	}
-	lineDesc := "第 " + strings.Join(nums, ", ") + " 行"
-	if more {
-		lineDesc = "第 " + strings.Join(nums, ", ") + " 等行"
+	lineWord := "lines"
+	if len(invalidLines) == 1 {
+		lineWord = "line"
 	}
-	return fmt.Sprintf("⚠ 已忽略 %d 行无效格式（%s，需用 Tab 或至少两个空格分隔名称与命令）", len(invalidLines), lineDesc)
+	lineDesc := lineWord + " " + strings.Join(nums, ", ")
+	if more {
+		lineDesc += ", ..."
+	}
+	return fmt.Sprintf("⚠ Skipped %d invalid %s (%s; separate name and command with a Tab or 2+ spaces)", len(invalidLines), lineWord, lineDesc)
 }
 
 func splitOutputLines(s string) []string {

@@ -13,8 +13,8 @@ Supports **Fish**, **Bash**, **PowerShell 7**, and **Zsh** as a single binary wi
 ![project-commands demo](assets/demo.svg)
 
 What's shown above:
-1. **Context-aware lookup**: running `pc` (or pressing `Alt-Shift-P`) inside a Git repo opens that project's command library (`项目命令 >`) automatically.
-2. **Fuzzy search & instant toggle**: filter entries with `fzf`, and press `Ctrl-G` at any time to switch between the **project** and **global** (`全局命令 >`) libraries.
+1. **Context-aware lookup**: running `pc` (or pressing `Alt-Shift-P`) inside a Git repo opens that project's command library (`Project >`) automatically.
+2. **Fuzzy search & instant toggle**: filter entries with `fzf`, and press `Ctrl-G` at any time to switch between the **project** and **global** (`Global >`) libraries.
 3. **Edit before running**: pressing `Enter` inserts the command directly into your prompt (e.g. `docker compose logs -f --tail=100 api`) instead of executing it immediately, so you can review or append flags (`| grep ERROR`) first.
 
 ### Example Libraries

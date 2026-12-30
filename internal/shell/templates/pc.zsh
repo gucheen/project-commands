@@ -47,27 +47,27 @@ if (( $+functions[compdef] )); then
         local -a opts
         if [[ ${words[2]:-} == init ]]; then
             opts=(
-                'fish:输出 Fish 集成脚本'
-                'bash:输出 Bash 集成脚本'
-                'pwsh:输出 PowerShell 7 集成脚本'
-                'zsh:输出 Zsh 集成脚本'
-                '--no-bind:不注册默认快捷键'
-                '-h:显示帮助'
-                '--help:显示帮助'
+                'fish:Output Fish integration script'
+                'bash:Output Bash integration script'
+                'pwsh:Output PowerShell 7 integration script'
+                'zsh:Output Zsh integration script'
+                '--no-bind:Skip default keybindings'
+                '-h:Show help'
+                '--help:Show help'
             )
         else
             opts=(
-                '-g:使用全局命令库'
-                '--global:使用全局命令库'
-                '-p:使用当前 Git 项目的命令库'
-                '--project:使用当前 Git 项目的命令库'
-                '-e:编辑所选命令库'
-                '--edit:编辑所选命令库'
-                '-V:显示版本'
-                '--version:显示版本'
-                '-h:显示帮助'
-                '--help:显示帮助'
-                'init:输出 Shell 集成脚本'
+                '-g:Use the global command library'
+                '--global:Use the global command library'
+                '-p:Use the current Git project command library'
+                '--project:Use the current Git project command library'
+                '-e:Edit the selected command library'
+                '--edit:Edit the selected command library'
+                '-V:Show version'
+                '--version:Show version'
+                '-h:Show help'
+                '--help:Show help'
+                'init:Output shell integration script'
             )
         fi
         _describe 'pc' opts

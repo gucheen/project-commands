@@ -299,7 +299,7 @@ func TestInvalidRowsFilteredAndCommandPreserved(t *testing.T) {
 			break
 		}
 	}
-	if !strings.Contains(headerArg, "已忽略 3 行无效格式") || !strings.Contains(headerArg, "第 1, 2, 3 行") {
+	if !strings.Contains(headerArg, "Skipped 3 invalid lines") || !strings.Contains(headerArg, "lines 1, 2, 3") {
 		t.Fatalf("expected invalid format warning in header, got %q", headerArg)
 	}
 }
@@ -313,7 +313,7 @@ func TestValidLibraryHasNoInvalidWarningInHeader(t *testing.T) {
 		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
 	}
 	for _, arg := range h.traces()[0].Args {
-		if strings.HasPrefix(arg, "--header=") && strings.Contains(arg, "已忽略") {
+		if strings.HasPrefix(arg, "--header=") && strings.Contains(arg, "Skipped") {
 			t.Fatalf("unexpected invalid warning in header: %q", arg)
 		}
 	}
@@ -329,7 +329,7 @@ func TestMultiSpaceSeparatedRowWorksEndToEnd(t *testing.T) {
 		t.Fatalf("code=%d stdout=%q stderr=%q, want %q", code, stdout, stderr, want)
 	}
 	for _, arg := range h.traces()[0].Args {
-		if strings.HasPrefix(arg, "--header=") && strings.Contains(arg, "已忽略") {
+		if strings.HasPrefix(arg, "--header=") && strings.Contains(arg, "Skipped") {
 			t.Fatalf("unexpected invalid warning in header: %q", arg)
 		}
 	}

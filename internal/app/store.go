@@ -28,7 +28,7 @@ func ConfigRoot(getenv func(string) string, userHomeDir func() (string, error)) 
 	}
 	home, err := userHomeDir()
 	if err != nil || home == "" {
-		return "", fmt.Errorf("无法确定用户主目录: %w", err)
+		return "", fmt.Errorf("failed to determine user home directory: %w", err)
 	}
 	return filepath.Join(home, ".config"), nil
 }

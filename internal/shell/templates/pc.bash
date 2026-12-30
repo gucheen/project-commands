@@ -31,7 +31,7 @@ pc() {
 
     history -s -- "${selected}"
     printf '%s\n' "${selected}"
-    printf 'pc: 已加入历史，按 ↑ 编辑执行（快捷键 Alt-Shift-P 或 Ctrl-X p 可直接填入命令行）\n' >&2
+    printf 'pc: appended to history; press ↑ to edit and run (Alt-Shift-P or Ctrl-X p inserts directly)\n' >&2
 }
 
 _pc_bash_widget() {

@@ -71,7 +71,7 @@ func Run(args []string, streams IO) int {
 
 	gitRoot := GitRoot(cwd)
 	if opts.Project && gitRoot == "" {
-		fmt.Fprintln(streams.Stderr, "pc: 请先进入 Git 项目目录。")
+		fmt.Fprintln(streams.Stderr, "pc: not inside a Git repository.")
 		return 1
 	}
 
@@ -107,11 +107,11 @@ func runInit(args []string, streams IO) int {
 			noBind = true
 		default:
 			if len(arg) > 0 && arg[0] == '-' {
-				fmt.Fprintf(streams.Stderr, "pc init: 不支持的参数：%s\n", arg)
+				fmt.Fprintf(streams.Stderr, "pc init: unsupported flag: %s\n", arg)
 				return 2
 			}
 			if target != "" {
-				fmt.Fprintf(streams.Stderr, "pc init: 多余的参数：%s\n", arg)
+				fmt.Fprintf(streams.Stderr, "pc init: unexpected argument: %s\n", arg)
 				return 2
 			}
 			target = arg
@@ -119,7 +119,7 @@ func runInit(args []string, streams IO) int {
 	}
 
 	if target == "" {
-		fmt.Fprintln(streams.Stderr, "pc init: 请指定 Shell（fish、bash、pwsh 或 zsh）。")
+		fmt.Fprintln(streams.Stderr, "pc init: please specify a shell (fish, bash, pwsh, or zsh).")
 		return 2
 	}
 
@@ -161,38 +161,38 @@ func parseOptions(args []string) (Options, error) {
 					case 'V':
 						opts.Version = true
 					default:
-						return Options{}, fmt.Errorf("不支持的参数：-%c", arg[i])
+						return Options{}, fmt.Errorf("unsupported flag: -%c", arg[i])
 					}
 				}
 				continue
 			}
-			return Options{}, fmt.Errorf("不支持的参数：%s", arg)
+			return Options{}, fmt.Errorf("unsupported argument: %s", arg)
 		}
 	}
 
 	if opts.Global && opts.Project {
-		return Options{}, fmt.Errorf("--global 与 --project 不能同时使用")
+		return Options{}, fmt.Errorf("--global and --project cannot be used together")
 	}
 	return opts, nil
 }
 
 func printHelp(w io.Writer) {
-	fmt.Fprint(w, `用法：pc [--global | --project] [--edit]
-      pc init <fish | bash | pwsh | zsh> [--no-bind]
-项目内默认使用项目命令库，项目外默认使用全局命令库。
-  -g, --global   使用全局命令库
-  -p, --project  使用当前 Git 项目的命令库
-  -e, --edit     编辑所选命令库
-  -V, --version  显示版本
-  -h, --help     显示帮助
-选择界面：Ctrl-G 切换命令库，Enter 填入命令行，Esc 取消。
+	fmt.Fprint(w, `Usage: pc [--global | --project] [--edit]
+       pc init <fish | bash | pwsh | zsh> [--no-bind]
+Uses the project library inside a Git repository and the global library outside.
+  -g, --global   Use the global command library
+  -p, --project  Use the current Git project's command library
+  -e, --edit     Edit the selected command library
+  -V, --version  Show version
+  -h, --help     Show help
+Picker keys: Ctrl-G switch library, Enter insert into command line, Esc cancel.
 `)
 }
 
 func printInitHelp(w io.Writer) {
-	fmt.Fprint(w, `用法：pc init <fish | bash | pwsh | zsh> [--no-bind]
-输出对应 Shell 的集成脚本（命令包装、补全与默认快捷键）。
-  --no-bind  不注册默认快捷键，仅安装函数与补全
-  -h, --help 显示帮助
+	fmt.Fprint(w, `Usage: pc init <fish | bash | pwsh | zsh> [--no-bind]
+Output the integration script for the specified shell (wrapper, completions, and keybindings).
+  --no-bind  Skip default keybindings; install wrapper and completions only
+  -h, --help Show help
 `)
 }

@@ -73,7 +73,7 @@ func ParseEditorCommand(editor string, goos string) []string {
 
 func runEditor(file string, editorEnv string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
-		fmt.Fprintf(stderr, "pc: 无法创建命令库目录：%v\n", err)
+		fmt.Fprintf(stderr, "pc: failed to create library directory: %v\n", err)
 		return 1
 	}
 
@@ -88,7 +88,7 @@ func runEditor(file string, editorEnv string, stdin io.Reader, stdout, stderr io
 		if errors.As(err, &exitErr) {
 			return exitErr.ExitCode()
 		}
-		fmt.Fprintf(stderr, "pc: 无法启动编辑器 %q：%v\n", parts[0], err)
+		fmt.Fprintf(stderr, "pc: failed to launch editor %q: %v\n", parts[0], err)
 		return 1
 	}
 	return 0
